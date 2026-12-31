@@ -1,0 +1,27 @@
+# Development only: a Postgres for running ShardVault FROM SOURCE.
+# To deploy ShardVault, use compose.yaml. That one runs the server too.
+services:
+  postgres:
+    image: postgres:16-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
+    container_name: shardvault-dev-db
+    environment:
+      POSTGRES_USER: shardvault
+      POSTGRES_PASSWORD: shardvault
+      POSTGRES_DB: shardvault
+    # 5433 on the host, matching SHARDVAULT_DATABASE_URL in .env.example. Bound to
+    # 127.0.0.1 so a development database is never exposed off the machine.
+    # The container still listens on 5432 internally.
+    ports:
+      - "127.0.0.1:5433:5432"
+    # Its own volume, kept separate from the production stack's shardvault-pgdata:
+    # a `make dev-db-down` wiping a volume must never take real data with it.
+    volumes:
+      - shardvault-dev-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shardvault -d shardvault"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  shardvault-dev-pgdata:

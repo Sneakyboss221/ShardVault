@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:16-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: shardvault
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shardvault}
+      POSTGRES_DB: shardvault
+    volumes:
+      - shardvault-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shardvault -d shardvault"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  shardvault:
+    build:
+      context: .
+      target: web
+      args:
+        VERSION: ${SHARDVAULT_VERSION:-docker}
+    image: ${SHARDVAULT_IMAGE:-shardvault:local}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${SHARDVAULT_PORT:-8080}:8080"
+    environment:
+      SHARDVAULT_DATABASE_URL: postgres://shardvault:${POSTGRES_PASSWORD:-shardvault}@postgres:5432/shardvault?sslmode=disable
+      SHARDVAULT_MASTER_KEY: ${SHARDVAULT_MASTER_KEY:-}
+      SHARDVAULT_JWT_SECRET: ${SHARDVAULT_JWT_SECRET:-}
+      SHARDVAULT_GOOGLE_CLIENT_ID: ${SHARDVAULT_GOOGLE_CLIENT_ID:-}
+      SHARDVAULT_GOOGLE_CLIENT_SECRET: ${SHARDVAULT_GOOGLE_CLIENT_SECRET:-}
+      SHARDVAULT_GOOGLE_REDIRECT_URL: ${SHARDVAULT_GOOGLE_REDIRECT_URL:-http://localhost:8080/api/accounts/google/callback}
+      SHARDVAULT_PUBLIC_URL: ${SHARDVAULT_PUBLIC_URL:-http://localhost:8080}
+      # development by default: production requires an https SHARDVAULT_PUBLIC_URL
+      # (refresh cookies are Secure-only), and the out-of-the-box URL is
+      # http://localhost:8080. Set SHARDVAULT_ENV=production together with an https
+      # SHARDVAULT_PUBLIC_URL when putting this behind a TLS proxy.
+      SHARDVAULT_ENV: ${SHARDVAULT_ENV:-development}
+      SHARDVAULT_LOG_LEVEL: ${SHARDVAULT_LOG_LEVEL:-info}
+      SHARDVAULT_BACKUP_TOKEN: ${SHARDVAULT_BACKUP_TOKEN:-}
+    volumes:
+      - ./data:/data
+    # The bind mount is created by the Docker daemon as root, which the
+    # non-root container user cannot write. Running as the host user keeps
+    # ./data writable AND keeps the setup file readable by the person who
+    # has to act on it. Override with SHARDVAULT_UID/SHARDVAULT_GID if needed.
+    user: "${SHARDVAULT_UID:-1000}:${SHARDVAULT_GID:-1000}"
+
+volumes:
+  shardvault-pgdata:
+    name: shardvault-pgdata
