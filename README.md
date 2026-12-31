@@ -28,23 +28,6 @@ Five free Google Drive accounts give you **75 GB** of total space — trapped in
 
 ---
 
-## Screenshots
-
-<p align="center">
-  <img src="public/P1.png" width="95%" alt="ShardVault dashboard overview" />
-</p>
-
-<p align="center">
-  <img src="public/P2.png" width="48%" alt="ShardVault storage pool view" />
-  <img src="public/P3.png" width="48%" alt="ShardVault upload and striping view" />
-</p>
-
-<p align="center">
-  <img src="public/P4.png" width="95%" alt="ShardVault file manager and account details" />
-</p>
-
----
-
 ## Core Features
 
 | Area | Details |
